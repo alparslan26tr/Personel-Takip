@@ -4,7 +4,7 @@ import sv_ttk
 import sqlite3
 from datetime import datetime
 
-# PDF dışa aktarma için gerekli kütüphaneler
+
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
@@ -12,12 +12,12 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
-# --- VERİTABANI İŞLEMLERİ ---
+
 def veritabani_kur():
     conn = sqlite3.connect("sirket.db")
     cursor = conn.cursor()
     
-    # Personel tablosu
+   
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS personeller (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -26,7 +26,7 @@ def veritabani_kur():
         )
     """)
     
-    # Hareket (Giriş/Çıkış) tablosu
+   
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS hareketler (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -39,29 +39,29 @@ def veritabani_kur():
     conn.commit()
     conn.close()
 
-# --- UYGULAMA ARAYÜZÜ ---
+
 class PersonelTakipUygulamasi:
     def __init__(self, root):
         self.root = root
         self.root.title("Personel Takip Sistemi (Alp Arslan)")
 
-        # Pencereyi ekranın ortasında başlatma
+       
         window_width = 700
         window_height = 700
 
-        # Ekran boyutlarını al
+       
         screen_width = self.root.winfo_screenwidth()
         screen_height = self.root.winfo_screenheight()
 
-        # Pencereyi ortalamak için pozisyonu hesapla
+      
         position_x = int((screen_width / 2) - (window_width / 2))
         position_y = int((screen_height / 2) - (window_height / 2))
 
         self.root.geometry(f"{window_width}x{window_height}+{position_x}+{position_y}")
-        # Koyu temayı uygula
+       
         sv_ttk.set_theme("dark")
         
-        # Sekme (Tab) yapısı  
+       
         self.tab_control = ttk.Notebook(root)
         
         self.tab_islem = ttk.Frame(self.tab_control)
@@ -77,10 +77,10 @@ class PersonelTakipUygulamasi:
         self.arayuz_yonetim()
         self.arayuz_rapor()
 
-        # Sıralama durumunu takip etmek için
+        
         self.sort_state = {}
 
-    # --- SEKME 1: GİRİŞ / ÇIKIŞ ---
+ 
     def arayuz_islem(self):
         lbl = ttk.Label(self.tab_islem, text="Personel Seçiniz:", font=("Arial", 12))
         lbl.pack(pady=20)
@@ -95,7 +95,7 @@ class PersonelTakipUygulamasi:
         btn_cikis = ttk.Button(self.tab_islem, text="ÇIKIŞ YAP", command=lambda: self.hareket_ekle("Çıkış"))
         btn_cikis.pack(pady=10, fill='x', padx=50)
 
-    # --- SEKME 2: PERSONEL YÖNETİMİ (EKLE/SİL) ---
+ 
     def arayuz_yonetim(self):
         frame_form = ttk.Frame(self.tab_yonetim)
         frame_form.pack(pady=10)
@@ -111,16 +111,16 @@ class PersonelTakipUygulamasi:
         btn_ekle = ttk.Button(frame_form, text="Personel Ekle", command=self.personel_ekle)
         btn_ekle.grid(row=0, column=4, padx=10)
 
-        # Personel Listesi Tablosu
+       
         self.tree_personel = ttk.Treeview(self.tab_yonetim, columns=("ID", "Ad Soyad", "Departman"), show='headings')
         
-        # Sütun başlıklarına sıralama komutları ekle
+       
         for col in self.tree_personel['columns']:
             self.tree_personel.heading(col, text=col, command=lambda _col=col: self.treeview_sort_column(self.tree_personel, _col, False))
 
         self.tree_personel.pack(fill="both", expand=True, padx=10, pady=10)
 
-        # Yönetim sekmesi için buton çerçevesi
+    
         btn_frame_yonetim = ttk.Frame(self.tab_yonetim)
         btn_frame_yonetim.pack(pady=5)
 
@@ -130,14 +130,14 @@ class PersonelTakipUygulamasi:
         btn_sil = ttk.Button(btn_frame_yonetim, text="Seçili Personeli Sil", command=self.personel_sil)
         btn_sil.pack(side="left", padx=5)
 
-        # Düzenlemek için çift tıklama olayı
+       
         self.tree_personel.bind("<Double-1>", self.personel_duzenle_penceresi_ac)
         
         self.personel_tablosunu_guncelle()
 
     # --- SEKME 3: RAPORLAR ---
     def arayuz_rapor(self):
-        # Raporlar sekmesi için buton çerçevesi
+      
         btn_frame_rapor = ttk.Frame(self.tab_rapor)
         btn_frame_rapor.pack(pady=10, padx=10, fill='x')
 
@@ -147,33 +147,33 @@ class PersonelTakipUygulamasi:
         btn_pdf = ttk.Button(btn_frame_rapor, text="PDF Olarak Dışarı Aktar", command=self.pdf_disa_aktar)
         btn_pdf.pack(side="left", padx=5)
 
-        # Çerçevelerle daha düzenli bir görünüm
+       
         frame_toplam_sure = ttk.LabelFrame(self.tab_rapor, text="Personel Toplam Çalışma Süreleri", style="Card.TFrame")
         frame_toplam_sure.pack(fill="x", expand=True, padx=10, pady=5)
 
         frame_hareketler = ttk.LabelFrame(self.tab_rapor, text="Tüm Hareket Kayıtları", style="Card.TFrame")
         frame_hareketler.pack(fill="both", expand=True, padx=10, pady=5)
 
-        # Yeni: Toplam Süre Tablosu
+      
         self.tree_toplam_sure = ttk.Treeview(frame_toplam_sure, columns=("Personel", "Toplam Süre"), show='headings')
         self.tree_toplam_sure.pack(fill="both", expand=True, padx=5, pady=5)
 
-        # Hareket Raporu için Kaydırma Çubuğu
+     
         scrollbar_rapor = ttk.Scrollbar(frame_hareketler, orient="vertical")
 
-        # Mevcut: Hareket Raporu Tablosu
+      
         self.tree_rapor = ttk.Treeview(frame_hareketler, columns=("Personel", "İşlem", "Zaman"), show='headings', yscrollcommand=scrollbar_rapor.set)
 
-        # Kaydırma çubuğunu yapılandır
+      
         scrollbar_rapor.config(command=self.tree_rapor.yview)
 
-        # Sütun başlıklarına sıralama komutları ekle
+      
         for col in self.tree_toplam_sure['columns']:
             self.tree_toplam_sure.heading(col, text=col, command=lambda _col=col: self.treeview_sort_column(self.tree_toplam_sure, _col, False))
         for col in self.tree_rapor['columns']:
             self.tree_rapor.heading(col, text=col, command=lambda _col=col: self.treeview_sort_column(self.tree_rapor, _col, False))
 
-        # Bileşenleri yerleştir
+     
         scrollbar_rapor.pack(side="right", fill="y")
         self.tree_rapor.pack(side="left", fill="both", expand=True)
         
@@ -185,26 +185,26 @@ class PersonelTakipUygulamasi:
 
     def treeview_sort_column(self, tv, col, reverse):
         """Treeview sütununu sıralamak için genel fonksiyon"""
-        # Mevcut sıralama durumunu kontrol et
+      
         key = (tv, col)
         last_reverse = self.sort_state.get(key, None)
 
         if last_reverse is None:
-            # İlk tıklama, varsayılan sıralama
+          
             reverse = False
         else:
-            # Tekrar tıklama, yönü ters çevir
+          
             reverse = not last_reverse
         
         self.sort_state[key] = reverse
 
-        # Sütun verilerini al
+       
         l = [(tv.set(k, col), k) for k in tv.get_children('')]
         
-        # Verileri sırala
+       
         l.sort(reverse=reverse)
 
-        # Sıralanmış verileri yeniden yerleştir
+        
         for index, (val, k) in enumerate(l):
             tv.move(k, '', index)
 
@@ -217,14 +217,14 @@ class PersonelTakipUygulamasi:
         )
 
         if not filepath:
-            return # Kullanıcı iptal etti
+            return 
 
         try:
             doc = SimpleDocTemplate(filepath, pagesize=A4, rightMargin=30, leftMargin=30, topMargin=30, bottomMargin=18)
             elements = []
             styles = getSampleStyleSheet()
 
-            # --- Türkçe Karakterler için Font Kaydı ---
+          
             try:
                 pdfmetrics.registerFont(TTFont('DejaVuSans', 'DejaVuSans.ttf'))
                 pdfmetrics.registerFont(TTFont('DejaVuSans-Bold', 'DejaVuSans-Bold.ttf'))
@@ -232,19 +232,19 @@ class PersonelTakipUygulamasi:
                 messagebox.showerror("Font Hatası", "PDF oluşturmak için 'DejaVuSans.ttf' ve 'DejaVuSans-Bold.ttf' font dosyaları bulunamadı.\nLütfen bu dosyaları script ile aynı dizine koyun.")
                 return
 
-            # Stil şablonlarını yeni fontlarla güncelle
+      
             styles['h1'].fontName = 'DejaVuSans-Bold'
             styles['h2'].fontName = 'DejaVuSans-Bold'
             styles['Normal'].fontName = 'DejaVuSans'
             
-            # Ana Başlık
+         
             elements.append(Paragraph("Personel Takip Raporu", styles['h1']))
             elements.append(Spacer(1, 0.2*72)) # 0.2 inch boşluk
 
-            # --- Toplam Çalışma Süreleri Tablosu ---
+          
             elements.append(Paragraph("Personel Toplam Çalışma Süreleri", styles['h2']))
             
-            # Treeview'den verileri al
+      
             sure_headings = [self.tree_toplam_sure.heading(col)["text"] for col in self.tree_toplam_sure['columns']]
             sure_data = [sure_headings] + [self.tree_toplam_sure.item(item)['values'] for item in self.tree_toplam_sure.get_children('')]
             
@@ -262,7 +262,7 @@ class PersonelTakipUygulamasi:
             elements.append(sure_table)
             elements.append(Spacer(1, 0.4*72))
 
-            # --- Tüm Hareket Kayıtları Tablosu ---
+         
             elements.append(Paragraph("Tüm Hareket Kayıtları", styles['h2']))
 
             hareket_headings = [self.tree_rapor.heading(col)["text"] for col in self.tree_rapor['columns']]
@@ -281,14 +281,14 @@ class PersonelTakipUygulamasi:
             ]))
             elements.append(hareket_table)
 
-            # PDF'i oluştur
+          
             doc.build(elements)
             messagebox.showinfo("Başarılı", f"Rapor başarıyla '{filepath}' olarak kaydedildi.")
 
         except Exception as e:
             messagebox.showerror("Hata", f"PDF oluşturulurken bir hata oluştu:\n{e}")
 
-    # --- FONKSİYONLAR ---
+   
     def personel_ekle(self):
         ad = self.entry_ad.get()
         dept = self.entry_dept.get()
@@ -313,18 +313,18 @@ class PersonelTakipUygulamasi:
             messagebox.showwarning("Uyarı", "Düzenlenecek personeli listeden seçin.")
             return
 
-        # Seçili personelin mevcut bilgilerini al
+      
         personel_degerleri = self.tree_personel.item(secili)['values']
         personel_id, mevcut_ad, mevcut_dept = personel_degerleri
 
-        # Yeni bir Toplevel penceresi oluştur
+     
         self.edit_window = tk.Toplevel(self.root)
         self.edit_window.title("Personel Bilgilerini Düzenle")
         self.edit_window.geometry("350x150")
         self.edit_window.transient(self.root) # Ana pencerenin üzerinde kalmasını sağlar
         self.edit_window.grab_set() # Diğer pencerelerle etkileşimi engeller
 
-        # Form elemanları
+ 
         frame = ttk.Frame(self.edit_window, padding="10")
         frame.pack(expand=True, fill="both")
 
@@ -338,7 +338,7 @@ class PersonelTakipUygulamasi:
         entry_dept_edit.grid(row=1, column=1, padx=5, pady=5)
         entry_dept_edit.insert(0, mevcut_dept)
 
-        # Kaydet butonu
+     
         btn_kaydet = ttk.Button(
             frame, 
             text="Kaydet", 
@@ -361,7 +361,7 @@ class PersonelTakipUygulamasi:
         messagebox.showinfo("Başarılı", "Personel bilgileri güncellendi.")
         self.edit_window.destroy() # Düzenleme penceresini kapat
         
-        # Tüm tabloları ve listeleri yenile
+      
         self.personel_listesini_guncelle()
         self.personel_tablosunu_guncelle()
         self.tum_raporlari_guncelle()
@@ -369,12 +369,12 @@ class PersonelTakipUygulamasi:
     def personel_sil(self):
         secili = self.tree_personel.selection()
         if secili:
-            # Seçili personelin bilgilerini al
+         
             personel_degerleri = self.tree_personel.item(secili)['values']
             personel_id = personel_degerleri[0]
             personel_ad = personel_degerleri[1]
 
-            # Onay mesajı göster
+        
             onay = messagebox.askyesno(
                 "Silme Onayı", 
                 f"'{personel_ad}' adlı personeli kalıcı olarak silmek istediğinizden emin misiniz?\n\nBu personele ait tüm giriş/çıkış kayıtları da silinecektir."
@@ -403,7 +403,7 @@ class PersonelTakipUygulamasi:
         veriler = cursor.fetchall()
         conn.close()
         
-        # Combobox için veriyi hazırla: "ID - Ad Soyad" formatında
+    
         self.personel_dict = {f"{v[0]} - {v[1]}": v[0] for v in veriler}
         self.combo_personel['values'] = list(self.personel_dict.keys())
 
@@ -429,12 +429,12 @@ class PersonelTakipUygulamasi:
         conn = sqlite3.connect("sirket.db")
         cursor = conn.cursor()
         
-        # Personelin son hareketini kontrol et
+    
         cursor.execute("SELECT islem_tipi FROM hareketler WHERE personel_id = ? ORDER BY tarih_saat DESC LIMIT 1", (p_id,))
         son_hareket_sorgu = cursor.fetchone()
         son_hareket = son_hareket_sorgu[0] if son_hareket_sorgu else None
 
-        # Mantık kontrolü
+     
         if son_hareket == "Giriş" and islem_tipi == "Giriş":
             messagebox.showerror("Hata", f"'{secilen_text}' adlı personel zaten içeride. Tekrar giriş yapılamaz.")
             conn.close()
@@ -445,7 +445,7 @@ class PersonelTakipUygulamasi:
             conn.close()
             return
 
-        # İşlem geçerliyse kaydet
+     
         zaman = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute("INSERT INTO hareketler (personel_id, islem_tipi, tarih_saat) VALUES (?, ?, ?)", 
                        (p_id, islem_tipi, zaman))
@@ -460,7 +460,7 @@ class PersonelTakipUygulamasi:
             
         conn = sqlite3.connect("sirket.db")
         cursor = conn.cursor()
-        # Join işlemi ile ID yerine İsim gösteriyoruz
+    
         cursor.execute("""
             SELECT p.ad_soyad, h.islem_tipi, h.tarih_saat 
             FROM hareketler h 
@@ -501,7 +501,7 @@ class PersonelTakipUygulamasi:
                         toplam_saniye += fark.total_seconds()
                         giris_saati = None # Çıkış yapıldığı için sıfırla
             
-            # Saniyeyi okunabilir formata çevir
+       
             saat = int(toplam_saniye // 3600)
             dakika = int((toplam_saniye % 3600) // 60)
             saniye = int(toplam_saniye % 60)
@@ -513,9 +513,10 @@ class PersonelTakipUygulamasi:
         conn.close()
 
 
-# --- ÇALIŞTIRMA ---
+
 if __name__ == "__main__":
     veritabani_kur()
     root = tk.Tk()
     app = PersonelTakipUygulamasi(root)
+
     root.mainloop()
